@@ -1,0 +1,136 @@
+erDiagram
+
+  USUARIO ||--o| PSICOLOGO : "especializa"
+  USUARIO |o--o| CLIENTE_PACIENTE : "acessa como"
+  USUARIO ||--o{ SESSAO : abre
+  USUARIO ||--o{ TOKEN_USUARIO : gera
+  USUARIO |o--o{ REGISTRO_AUDITORIA : executa
+  USUARIO |o--o{ AGENDAMENTO : cancela
+  USUARIO ||--|{ USUARIO_PERFIL : possui
+  PERFIL ||--o{ USUARIO_PERFIL : "é atribuído em"
+  PERFIL ||--o{ PERFIL_PERMISSAO : concede
+  PERMISSAO ||--o{ PERFIL_PERMISSAO : "é concedida em"
+
+  PSICOLOGO ||--|{ PSICOLOGO_AREA : atua
+  AREA_ATUACAO ||--o{ PSICOLOGO_AREA : "reúne"
+  AREA_ATUACAO ||--o{ TIPO_ATENDIMENTO : define
+  PSICOLOGO ||--o{ VINCULO : possui
+  CLIENTE_PACIENTE ||--o{ VINCULO : possui
+  VINCULO ||--o{ AGENDAMENTO : "dá base a"
+  PSICOLOGO ||--o{ DISPONIBILIDADE : define
+  DISPONIBILIDADE ||--o{ AGENDAMENTO : comporta
+  PSICOLOGO ||--o{ AGENDAMENTO : atende
+  CLIENTE_PACIENTE ||--o{ AGENDAMENTO : solicita
+
+  AGENDAMENTO |o--o| ATENDIMENTO : origina
+  PSICOLOGO ||--o{ ATENDIMENTO : realiza
+  CLIENTE_PACIENTE ||--o{ ATENDIMENTO : recebe
+  TIPO_ATENDIMENTO ||--o{ ATENDIMENTO : classifica
+  ATENDIMENTO ||--o{ REGISTRO_ATENDIMENTO : "tem histórico"
+  MODELO_REGISTRO ||--o{ REGISTRO_ATENDIMENTO : "é seguido por"
+  AREA_ATUACAO ||--o{ MODELO_REGISTRO : "tem modelos"
+  MODELO_REGISTRO ||--|{ CAMPO_MODELO : define
+  CAMPO_MODELO ||--o{ OPCAO_CAMPO : oferece
+  REGISTRO_ATENDIMENTO ||--o{ VALOR_CAMPO : contém
+  CAMPO_MODELO ||--o{ VALOR_CAMPO : "é preenchido em"
+
+  USUARIO {
+    int id PK
+    string identificador UK
+    string email UK
+  }
+  PERFIL {
+    int id PK
+    string nome UK
+  }
+  PERMISSAO {
+    int id PK
+    string operacao UK
+  }
+  USUARIO_PERFIL {
+    int usuario_id PK, FK
+    int perfil_id PK, FK
+  }
+  PERFIL_PERMISSAO {
+    int perfil_id PK, FK
+    int permissao_id PK, FK
+  }
+  SESSAO {
+    int id PK
+    int usuario_id FK
+  }
+  TOKEN_USUARIO {
+    int id PK
+    int usuario_id FK
+    string hash UK
+  }
+  REGISTRO_AUDITORIA {
+    int id PK
+    int usuario_id FK
+  }
+  PSICOLOGO {
+    int usuario_id PK, FK
+    string registro_profissional UK
+  }
+  CLIENTE_PACIENTE {
+    int id PK
+    string documento UK
+    int usuario_id FK, UK
+  }
+  AREA_ATUACAO {
+    int id PK
+    string nome UK
+  }
+  TIPO_ATENDIMENTO {
+    int id PK
+    int area_id FK
+  }
+  PSICOLOGO_AREA {
+    int psicologo_id PK, FK
+    int area_id PK, FK
+  }
+  VINCULO {
+    int id PK
+    int psicologo_id FK
+    int cliente_id FK
+  }
+  DISPONIBILIDADE {
+    int id PK
+    int psicologo_id FK
+  }
+  AGENDAMENTO {
+    int id PK
+    int psicologo_id FK
+    int cliente_id FK
+    int vinculo_id FK
+    int disponibilidade_id FK
+    int cancelado_por_id FK
+  }
+  ATENDIMENTO {
+    int id PK
+    int agendamento_id FK, UK
+    int psicologo_id FK
+    int cliente_id FK
+    int tipo_atendimento_id FK
+  }
+  REGISTRO_ATENDIMENTO {
+    int id PK
+    int atendimento_id FK
+    int modelo_id FK
+  }
+  MODELO_REGISTRO {
+    int id PK
+    int area_id FK
+  }
+  CAMPO_MODELO {
+    int id PK
+    int modelo_id FK
+  }
+  OPCAO_CAMPO {
+    int id PK
+    int campo_id FK
+  }
+  VALOR_CAMPO {
+    int registro_id PK, FK
+    int campo_id PK, FK
+  }

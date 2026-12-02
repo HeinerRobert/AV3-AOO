@@ -1,0 +1,165 @@
+classDiagram
+direction TB
+
+%% Cenário: atendimento realizado a partir de um Agendamento, com o Registro preenchido pelo Modelo da Área (todos os dados são fictícios)
+
+%% ===== Identidade e pessoas =====
+class marina["marina : Psicologo"] {
+  id = 1
+  nome = Marina Costa
+  email = marina.costa@exemplo.test
+  identificador = marina.costa
+  status = ATIVO
+  registroProfissional = CRP 00/00001 fictício
+}
+
+class perfilPsi["perfilPsi : Perfil"] {
+  id = 2
+  nome = Psicólogo
+  ativo = true
+}
+
+class joao["joao : ClientePaciente"] {
+  id = 10
+  nome = João Pereira
+  documento = 000.000.000-00
+  dataNascimento = 1990-05-14
+  situacao = ATIVO
+}
+
+class clinica["clinica : AreaAtuacao"] {
+  id = 1
+  nome = Psicologia clínica
+  ativa = true
+}
+
+class primeiro["primeiro : TipoAtendimento"] {
+  id = 1
+  nome = Primeiro atendimento
+  ativo = true
+}
+
+class v1["v1 : Vinculo"] {
+  id = 100
+  dataInicio = 2026-11-02
+  dataFim = nulo
+  situacao = ATIVO
+}
+
+%% ===== Agenda e atendimento =====
+class disp1["disp1 : Disponibilidade"] {
+  id = 500
+  inicio = 2026-11-10 14:00
+  fim = 2026-11-10 18:00
+  ativa = true
+}
+
+class ag1["ag1 : Agendamento"] {
+  id = 1000
+  dataHoraInicio = 2026-11-10 14:00
+  dataHoraFim = 2026-11-10 14:50
+  situacao = REALIZADO
+}
+
+class at1["at1 : Atendimento"] {
+  id = 2000
+  dataHora = 2026-11-10 14:00
+}
+
+class reg1["reg1 : RegistroAtendimento"] {
+  id = 3000
+  dataHora = 2026-11-10 15:00
+}
+
+%% ===== Modelo de registro da Área (DEC-01) =====
+class modelo2["modelo2 : ModeloRegistro"] {
+  id = 7
+  nome = Registro clínico
+  versao = 2
+  ativo = true
+}
+
+class campoQueixa["campoQueixa : CampoModelo"] {
+  id = 71
+  nome = Queixa principal
+  tipo = TEXTO_LONGO
+  obrigatorio = true
+  classificacao = RESTRITO
+  ordem = 1
+}
+
+class campoModalidade["campoModalidade : CampoModelo"] {
+  id = 72
+  nome = Modalidade
+  tipo = LISTA
+  obrigatorio = true
+  classificacao = ADMINISTRATIVO
+  ordem = 2
+}
+
+class campoDuracao["campoDuracao : CampoModelo"] {
+  id = 73
+  nome = Duração em minutos
+  tipo = NUMERO
+  obrigatorio = false
+  classificacao = ADMINISTRATIVO
+  ordem = 3
+}
+
+class opcPresencial["opcPresencial : Opcao"] {
+  id = 721
+  valor = Presencial
+  ordem = 1
+}
+
+class opcOnline["opcOnline : Opcao"] {
+  id = 722
+  valor = Online
+  ordem = 2
+}
+
+class valQueixa["valQueixa : ValorCampo"] {
+  valor = Texto fictício de exemplo
+}
+
+class valModalidade["valModalidade : ValorCampo"] {
+  valor = Presencial
+}
+
+class valDuracao["valDuracao : ValorCampo"] {
+  valor = 50
+}
+
+%% ===== Vínculos entre os objetos =====
+marina --> perfilPsi : possui
+marina --> clinica : atuaEm
+marina --> v1
+joao --> v1
+marina *-- disp1 : define
+clinica *-- primeiro : define
+
+ag1 --> marina : psicólogo
+ag1 --> joao : cliente
+ag1 --> v1 : realizadoSob
+ag1 --> disp1 : dentroDe
+ag1 --> at1 : origina
+
+at1 --> marina : realizadoPor
+at1 --> joao : recebidoPor
+at1 --> primeiro : classificadoComo
+at1 *-- reg1 : historico
+
+reg1 --> modelo2 : segue
+reg1 *-- valQueixa
+reg1 *-- valModalidade
+reg1 *-- valDuracao
+valQueixa --> campoQueixa
+valModalidade --> campoModalidade
+valDuracao --> campoDuracao
+
+modelo2 --> clinica : pertenceA
+modelo2 *-- campoQueixa : define
+modelo2 *-- campoModalidade : define
+modelo2 *-- campoDuracao : define
+campoModalidade *-- opcPresencial : oferece
+campoModalidade *-- opcOnline : oferece

@@ -1,0 +1,252 @@
+%%{init: {"themeVariables": {"fontFamily": "Arial, Helvetica, sans-serif"}}}%%
+classDiagram
+direction TB
+
+%% ===== Identidade e acesso =====
+class Usuario {
+  -id: int
+  -nome: String
+  -email: String
+  -identificador: String
+  -senhaHash: String
+  -status: StatusUsuario
+  -tentativasFalhas: int
+  -criadoEm: DateTime
+  +autenticar(senha: String) bool
+  +ativar(novaSenha: String) void
+  +alterarSenha(atual: String, nova: String) void
+  +bloquear() void
+  +desbloquear() void
+  +possuiPermissao(operacao: String) bool
+  +redefinirSenha(token: TokenUsuario, nova: String) void
+}
+
+class Perfil {
+  -id: int
+  -nome: String
+  -ativo: bool
+  +adicionarPermissao(p: Permissao) void
+  +removerPermissao(p: Permissao) void
+  +inativar() void
+}
+
+class Permissao {
+  -id: int
+  -operacao: String
+  -descricao: String
+  +corresponde(operacao: String) bool
+}
+
+class Sessao {
+  -id: int
+  -inicio: DateTime
+  -fim: DateTime
+  -motivoEncerramento: String
+  +encerrar(motivo: String) void
+  +expirou() bool
+}
+
+class TokenUsuario {
+  -id: int
+  -tipo: TipoToken
+  -hash: String
+  -expiraEm: DateTime
+  -usadoEm: DateTime
+  +valido() bool
+  +consumir() void
+}
+
+class RegistroAuditoria {
+  -id: int
+  -dataHora: DateTime
+  -acao: String
+  -entidade: String
+  -entidadeId: int
+  -resultado: String
+  -identificadorInformado: String
+  +registrar(acao: String, entidade: String, resultado: String) void
+}
+
+class PoliticaDeAcesso {
+  +autorizar(u: Usuario, operacao: String, alvo: Object) bool
+}
+
+class ServicoEmail {
+  <<interface>>
+  +enviar(destino: String, assunto: String, corpo: String) void
+}
+class ValidadorCampo {
+  <<interface>>
+  +tipo() TipoCampo
+  +validar(valor: String, campo: CampoModelo) bool
+}
+
+%% ===== Pessoas =====
+class Psicologo {
+  -registroProfissional: String
+  -descricao: String
+  -contato: String
+  -ativo: bool
+  +atualizarPerfilProfissional() void
+  +listarClientesVinculados() List
+  +inativar() void
+  +adicionarArea(a: AreaAtuacao) void
+  +removerArea(a: AreaAtuacao) void
+}
+
+class ClientePaciente {
+  -id: int
+  -nome: String
+  -documento: String
+  -dataNascimento: Date
+  -contato: String
+  -responsavelNome: String
+  -responsavelContato: String
+  -situacao: SituacaoCliente
+  +inativar() void
+  +reativar() void
+}
+
+class AreaAtuacao {
+  -id: int
+  -nome: String
+  -ativa: bool
+  +adicionarTipo(t: TipoAtendimento) void
+  +inativar() void
+}
+
+class TipoAtendimento {
+  -id: int
+  -nome: String
+  -ativo: bool
+  +inativar() void
+}
+
+class Vinculo {
+  -id: int
+  -dataInicio: Date
+  -dataFim: Date
+  -motivoEncerramento: String
+  -situacao: SituacaoVinculo
+  +encerrar(motivo: String) void
+  +estaAtivo() bool
+}
+
+%% ===== Agenda =====
+class Disponibilidade {
+  -id: int
+  -inicio: DateTime
+  -fim: DateTime
+  -ativa: bool
+  +cobre(inicio: DateTime, fim: DateTime) bool
+  +inativar() void
+}
+
+class Agendamento {
+  -id: int
+  -dataHoraInicio: DateTime
+  -dataHoraFim: DateTime
+  -situacao: StatusAgendamento
+  -motivoCancelamento: String
+  -canceladoEm: DateTime
+  +confirmar() void
+  +cancelar(motivo: String, por: Usuario) void
+  +marcarRealizado() void
+  +marcarFaltou() void
+}
+
+%% ===== Atendimento e inovacao (DEC-01) =====
+class Atendimento {
+  -id: int
+  -dataHora: DateTime
+  +registrar(r: RegistroAtendimento) void
+  +historico() List
+}
+
+class RegistroAtendimento {
+  -id: int
+  -dataHora: DateTime
+  +preencher(campo: CampoModelo, valor: String) void
+  +camposVisiveisPara(u: Usuario) List
+}
+
+class ValorCampo {
+  -valor: String
+  -disponibilizado: bool
+  +disponibilizarAoCliente() void
+}
+
+class ModeloRegistro {
+  -id: int
+  -nome: String
+  -versao: int
+  -ativo: bool
+  +adicionarCampo(c: CampoModelo) void
+  +inativar() void
+  +criarNovaVersao() ModeloRegistro
+  +listarCampos() List
+}
+
+class CampoModelo {
+  -id: int
+  -nome: String
+  -tipo: TipoCampo
+  -obrigatorio: bool
+  -classificacao: Classificacao
+  -ordem: int
+  +validar(valor: String) bool
+}
+
+class Opcao {
+  -id: int
+  -valor: String
+  -ordem: int
+  +corresponde(valor: String) bool
+}
+
+%% ===== Relacionamentos =====
+Usuario <|-- Psicologo
+Usuario "*" --> "1..*" Perfil : possui
+Perfil "*" --> "*" Permissao : concede
+Usuario "1" --> "0..*" Sessao : abre
+Usuario "1" *-- "0..*" TokenUsuario : gera
+RegistroAuditoria "*" --> "0..1" Usuario : executadoPor
+
+ClientePaciente "0..1" --> "0..1" Usuario : acessoDeConsulta
+Psicologo "*" --> "1..*" AreaAtuacao : atuaEm
+Psicologo "1" --> "0..*" Vinculo
+ClientePaciente "1" --> "0..*" Vinculo
+Psicologo "1" *-- "0..*" Disponibilidade : define
+AreaAtuacao "1" *-- "0..*" TipoAtendimento : define
+
+Agendamento "*" --> "1" Psicologo
+Agendamento "*" --> "1" ClientePaciente
+Agendamento "*" --> "1" Disponibilidade : dentroDe
+Agendamento "*" --> "1" Vinculo : realizadoSob
+Agendamento "*" --> "0..1" Usuario : canceladoPor
+Agendamento "0..1" --> "0..1" Atendimento : origina
+Atendimento "*" --> "1" Psicologo : realizadoPor
+Atendimento "*" --> "1" ClientePaciente : recebidoPor
+Atendimento "*" --> "1" TipoAtendimento : classificadoComo
+Atendimento "1" *-- "0..*" RegistroAtendimento : historico
+RegistroAtendimento "1" *-- "0..*" ValorCampo
+ValorCampo "*" --> "1" CampoModelo
+RegistroAtendimento "*" --> "1" ModeloRegistro : segue
+ModeloRegistro "*" --> "1" AreaAtuacao : pertenceA
+ModeloRegistro "1" *-- "1..*" CampoModelo : define
+CampoModelo "1" *-- "0..*" Opcao : oferece
+
+PoliticaDeAcesso ..> Usuario
+PoliticaDeAcesso ..> Vinculo
+PoliticaDeAcesso ..> CampoModelo
+Usuario ..> ServicoEmail : usaParaAtivacao
+CampoModelo ..> ValidadorCampo : validaCom
+
+%% ===== Enumeracoes (nao desenhadas; valores no dicionario de dados) =====
+%% StatusUsuario: PENDENTE_ATIVACAO, ATIVO, BLOQUEADO
+%% StatusAgendamento: AGENDADO, CONFIRMADO, CANCELADO, REALIZADO, FALTOU
+%% SituacaoCliente: ATIVO, INATIVO
+%% SituacaoVinculo: ATIVO, ENCERRADO
+%% TipoToken: ATIVACAO, REDEFINICAO_SENHA
+%% TipoCampo: TEXTO_CURTO, TEXTO_LONGO, NUMERO, DATA, BOOLEANO, LISTA
+%% Classificacao: ADMINISTRATIVO, RESTRITO
